@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER  @map("user")
+  ADMIN @map("admin")
+
+  @@map("role")
+}
+
+enum BookCondition {
+  NEW  @map("new")
+  USED @map("used")
+
+  @@map("book_condition")
+}
+
+enum OrderStatus {
+  PENDING   @map("pending")
+  SHIPPED   @map("shipped")
+  COMPLETED @map("completed")
+
+  @@map("order_status")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(USER)
+  orders    Order[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Book {
+  id          String        @id @default(uuid())
+  title       String
+  description String        @db.Text
+  price       Decimal       @db.Decimal(10, 2)
+  image       String
+  condition   BookCondition @default(NEW)
+  orderItems  OrderItem[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@map("books")
+}
+
+model Order {
+  id         String       @id @default(uuid())
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  totalPrice Decimal      @db.Decimal(10, 2)
+  status     OrderStatus  @default(PENDING)
+  items      OrderItem[]
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([userId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id       String @id @default(uuid())
+  orderId  String
+  bookId   String
+  quantity Int
+  order    Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  book     Book   @relation(fields: [bookId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, bookId])
+  @@index([bookId])
+  @@map("order_items")
+}
